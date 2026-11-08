@@ -46,13 +46,16 @@
 /* USER CODE BEGIN PV */
 uint32_t psp_of_tasks[MAX_TASKS]={T1_STACK_START, T2_STACK_START, T3_STACK_START, T4_STACK_START};
 uint32_t task_handlers[MAX_TASKS];
+uint8_t  current_task = 0; //task1 is running
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
-void init_scheduler_stack(uint32_t sched_top_of_stack);
+__attribute__((naked)) void init_scheduler_stack(uint32_t sched_top_of_stack);
 void init_task_stack(void);
+void enable_processor_faults(void);
+__attribute__((naked)) void switch_sp_to_psp(void);
 void init_systick_timer(uint32_t tick_hz);
 void task1_handler(void);   //This is task 1
 void task2_handler(void);   //This is task 2
@@ -88,6 +91,7 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
+  enable_processor_faults();
   init_scheduler_stack(SCHED_STACK_START);
   task_handlers[0] = (uint32_t)task1_handler;
   task_handlers[1] = (uint32_t)task2_handler;
@@ -95,6 +99,8 @@ int main(void)
   task_handlers[3] = (uint32_t)task4_handler;
   init_task_stack();
   init_systick_timer(TICK_HZ);
+  switch_sp_to_psp();
+  task1_handler();
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -238,10 +244,33 @@ void init_task_stack(void)
     }
 }
 
-void SysTick_Handler(void)
+void enable_processor_faults(void)
 {
-
+    uint32_t *pSHCSR = (uint32_t*)0xE000ED24;
+    *pSHCSR |= ( 1 << 16);   //mem managee
+    *pSHCSR |= ( 1 << 17);   //bus fault
+    *pSHCSR |= ( 1 << 18);    //usage fault
 }
+
+uint32_t get_psp_value(void)
+{
+    return psp_of_tasks[current_task];
+}
+
+__attribute__((naked)) void switch_sp_to_psp(void)
+{
+    //1. initialize the PSP with TASK1 stack start
+    __asm volatile ("PUSH {LR}"); //preserve LR which connects back to main()
+    __asm volatile ("BL get_psp_value");
+    __asm volatile ("MSR PSP,R0");  //initialize PSP
+    __asm volatile ("POP {LR}");    //pops back LR
+
+    //2. change SP to PSP using CONTROL register
+    __asm volatile ("MOV R0,#0x02");
+    __asm volatile ("MSR CONTROL,R0");
+    __asm volatile ("BX LR"); //return to main function
+}
+
 /* USER CODE END 4 */
 
 /**
