@@ -53,6 +53,8 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 void init_scheduler_stack(uint32_t sched_top_of_stack);
 void init_task_stack(void);
+void enable_processor_faults(void);
+void switch_sp_to_psp(void);
 void init_systick_timer(uint32_t tick_hz);
 void task1_handler(void);   //This is task 1
 void task2_handler(void);   //This is task 2
@@ -88,6 +90,7 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
+  enable_processor_faults();
   init_scheduler_stack(SCHED_STACK_START);
   task_handlers[0] = (uint32_t)task1_handler;
   task_handlers[1] = (uint32_t)task2_handler;
@@ -95,6 +98,8 @@ int main(void)
   task_handlers[3] = (uint32_t)task4_handler;
   init_task_stack();
   init_systick_timer(TICK_HZ);
+  switch_sp_to_psp();
+  task1_handler();
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -238,10 +243,21 @@ void init_task_stack(void)
     }
 }
 
-void SysTick_Handler(void)
+void enable_processor_faults(void)
 {
-
+    uint32_t *pSHCSR = (uint32_t*)0xE000ED24;
+    *pSHCSR |= ( 1 << 16);   //mem managee
+    *pSHCSR |= ( 1 << 17);   //bus fault
+    *pSHCSR |= ( 1 << 18);    //usage fault
 }
+
+void switch_sp_to_psp(void)
+{
+    //1. initialize the PSP with TASK1 stack start
+
+    //2. change SP to PSP using CONTROL register
+}
+
 /* USER CODE END 4 */
 
 /**
