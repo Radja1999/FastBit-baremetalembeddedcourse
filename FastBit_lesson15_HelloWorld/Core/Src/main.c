@@ -269,6 +269,7 @@ __attribute__((naked)) void switch_sp_to_psp(void)
     __asm volatile ("MOV R0,#0x02");
     __asm volatile ("MSR CONTROL,R0");
     __asm volatile ("BX LR"); //return to main function
+
 }
 
 /* USER CODE END 4 */

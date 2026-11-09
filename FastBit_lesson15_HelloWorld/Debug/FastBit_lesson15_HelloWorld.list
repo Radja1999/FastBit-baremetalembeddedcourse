@@ -1007,6 +1007,7 @@ __attribute__((naked)) void switch_sp_to_psp(void)
  80008ba:	f380 8814 	msr	CONTROL, r0
     __asm volatile ("BX LR"); //return to main function
  80008be:	4770      	bx	lr
+
 }
  80008c0:	bf00      	nop
 
