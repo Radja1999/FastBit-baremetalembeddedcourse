@@ -52,7 +52,7 @@ extern "C" {
 #define SIZE_SCHED_STACK    1024U
 
 #define SRAM_START          0x20000000U
-#define SIZE_RAM            ( (128U)* (1024U))
+#define SIZE_RAM            ( (96U)* (1024U))
 #define SRAM_END            (SRAM_START) + (SIZE_RAM)
 
 #define T1_STACK_START      SRAM_END
@@ -66,7 +66,7 @@ extern "C" {
 #define HSI_CLOCK           16000000U
 #define SYSTICK_TIM_CLK     HSI_CLOCK
 
-#define DUMMY_XPSR          0x0010000U
+#define DUMMY_XPSR          (1UL << 24U) /* set T-bit (24) */
 /* USER CODE END EM */
 
 /* Exported functions prototypes ---------------------------------------------*/

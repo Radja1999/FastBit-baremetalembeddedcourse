@@ -56,7 +56,10 @@ __attribute__((naked)) void init_scheduler_stack(uint32_t sched_top_of_stack);
 void init_task_stack(void);
 void enable_processor_faults(void);
 __attribute__((naked)) void switch_sp_to_psp(void);
+void save_psp_value (uint32_t current_psp_value);
+void update_next_task(void);
 void init_systick_timer(uint32_t tick_hz);
+void SysTick_Handler(void);
 void task1_handler(void);   //This is task 1
 void task2_handler(void);   //This is task 2
 void task3_handler(void);   //This is task 3
@@ -89,6 +92,8 @@ int main(void)
 
   /* Configure the system clock */
   SystemClock_Config();
+  SysTick->CTRL = 0U;
+  SCB->ICSR = SCB_ICSR_PENDSTCLR_Msk;
 
   /* USER CODE BEGIN SysInit */
   enable_processor_faults();
@@ -249,7 +254,7 @@ void enable_processor_faults(void)
     uint32_t *pSHCSR = (uint32_t*)0xE000ED24;
     *pSHCSR |= ( 1 << 16);   //mem managee
     *pSHCSR |= ( 1 << 17);   //bus fault
-    *pSHCSR |= ( 1 << 18);    //usage fault
+    *pSHCSR |= ( 1 << 18);   //usage fault
 }
 
 uint32_t get_psp_value(void)
@@ -270,6 +275,61 @@ __attribute__((naked)) void switch_sp_to_psp(void)
     __asm volatile ("MSR CONTROL,R0");
     __asm volatile ("BX LR"); //return to main function
 
+}
+
+__attribute__((naked)) void SysTick_Handler(void)
+{
+  /* USER CODE BEGIN SysTick_IRQn 0 */
+    /* verify SysTick actives after scheduler start */
+    __asm volatile ("TST LR, #4");
+    __asm volatile ("BNE 1f");
+    __asm volatile ("B HAL_IncTick");
+    __asm volatile ("1:");
+    /*save the context of the current task*/
+    //1. Get current running task's PSP value
+    __asm volatile ("MRS R0,PSP");
+    //2. Using that PSP value store SF2 (R4 to R11)
+    __asm volatile ("STMDB R0!,{R4-R11}");
+    __asm volatile ("PUSH {LR}");
+    //3. Save the current vvalue of PSP
+    __asm volatile ("BL save_psp_value");
+
+    /*Retrieve the context of the next task*/
+    //1. Decide nect task to run
+    __asm volatile ("BL update_next_task");
+    //2. get its past psp value
+    __asm volatile ("BL get_psp_value");
+    //3. Using thast PSP value retrieve SF2 (R4 to R11)
+    __asm volatile ("LDMIA R0!,{R4-R11}");
+    //4. Update PSP and exit
+    __asm volatile ("MSR PSP,R0");
+    __asm volatile ("POP {LR}");
+    __asm volatile ("BX LR");
+
+  /* USER CODE END SysTick_IRQn 0 */
+  //HAL_IncTick();
+  /* USER CODE BEGIN SysTick_IRQn 1 */
+
+  /* USER CODE END SysTick_IRQn 1 */
+}
+
+/******************************************************************************/
+/* STM32F4xx Peripheral Interrupt Handlers                                    */
+/* Add here the Interrupt Handlers for the used peripherals.                  */
+/* For the available peripheral interrupt handler names,                      */
+/* please refer to the startup file (startup_stm32f4xx.s).                    */
+/******************************************************************************/
+
+/* USER CODE BEGIN 1 */
+void save_psp_value (uint32_t current_psp_value)
+{
+    psp_of_tasks[current_task] = current_psp_value;
+}
+
+void update_next_task(void)
+{
+    current_task++;
+    current_task %= MAX_TASKS;
 }
 
 /* USER CODE END 4 */
