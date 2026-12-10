@@ -24,6 +24,7 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include "stdio.h"
+#include "led.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -171,9 +172,15 @@ void SystemClock_Config(void)
 /* USER CODE BEGIN 4 */
 void task1_handler(void)
 {
+    led_init();
+
     while(1)
     {
         printf("This is task 1\n");
+        led_on();
+        delay(DELAY_COUNT_1S);
+        led_off();
+        delay(DELAY_COUNT_1S);
     }
 }
 

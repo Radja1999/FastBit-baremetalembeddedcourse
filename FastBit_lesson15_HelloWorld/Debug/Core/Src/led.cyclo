@@ -1,0 +1,4 @@
+../Core/Src/led.c:10:6:delay	2
+../Core/Src/led.c:15:6:led_init	1
+../Core/Src/led.c:25:6:led_on	1
+../Core/Src/led.c:30:6:led_off	1
