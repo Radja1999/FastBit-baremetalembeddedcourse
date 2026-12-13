@@ -45,26 +45,39 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-uint32_t psp_of_tasks[MAX_TASKS]={T1_STACK_START, T2_STACK_START, T3_STACK_START, T4_STACK_START};
-uint32_t task_handlers[MAX_TASKS];
-uint8_t  current_task = 0; //task1 is running
+uint8_t  current_task = 1; //task1 is running
+uint32_t g_tick_count = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
 void SystemClock_Config(void);
 /* USER CODE BEGIN PFP */
 __attribute__((naked)) void init_scheduler_stack(uint32_t sched_top_of_stack);
-void init_task_stack(void);
+void init_tasks_stack(void);
 void enable_processor_faults(void);
 __attribute__((naked)) void switch_sp_to_psp(void);
 void save_psp_value (uint32_t current_psp_value);
 void update_next_task(void);
 void init_systick_timer(uint32_t tick_hz);
 void SysTick_Handler(void);
+void idle_handler(void);
 void task1_handler(void);   //This is task 1
 void task2_handler(void);   //This is task 2
 void task3_handler(void);   //This is task 3
 void task4_handler(void);   //This is task 4
+void task_delay(uint32_t tick_count);
+
+typedef struct
+{
+        uint32_t psp_value;
+        uint32_t block_count;
+        uint8_t current_state;
+        void (*task_handler)(void);
+}TCB_t;
+
+TCB_t user_tasks[MAX_TASKS];
+
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -99,11 +112,7 @@ int main(void)
   /* USER CODE BEGIN SysInit */
   enable_processor_faults();
   init_scheduler_stack(SCHED_STACK_START);
-  task_handlers[0] = (uint32_t)task1_handler;
-  task_handlers[1] = (uint32_t)task2_handler;
-  task_handlers[2] = (uint32_t)task3_handler;
-  task_handlers[3] = (uint32_t)task4_handler;
-  init_task_stack();
+  init_tasks_stack();
   init_systick_timer(TICK_HZ);
   switch_sp_to_psp();
   task1_handler();
@@ -170,6 +179,11 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+void idle_handler(void)
+{
+    while(1);
+}
+
 void task1_handler(void)
 {
     led_init();
@@ -233,17 +247,34 @@ __attribute__((naked)) void init_scheduler_stack(uint32_t sched_top_of_stack)
     __asm volatile("BX LR");
 }
 
-void init_task_stack(void)
+void init_tasks_stack(void)
 {
     uint32_t *pPSP;
+    user_tasks[0].current_state= TASK_RUNNING_STATE;
+    user_tasks[1].current_state= TASK_RUNNING_STATE;
+    user_tasks[2].current_state= TASK_RUNNING_STATE;
+    user_tasks[3].current_state= TASK_RUNNING_STATE;
+    user_tasks[4].current_state= TASK_RUNNING_STATE;
+
+    user_tasks[0].psp_value = IDLE_STACK_START;
+    user_tasks[1].psp_value = T1_STACK_START;
+    user_tasks[2].psp_value = T2_STACK_START;
+    user_tasks[3].psp_value = T3_STACK_START;
+    user_tasks[4].psp_value = T4_STACK_START;
+
+    user_tasks[0].task_handler = idle_handler;
+    user_tasks[1].task_handler = task1_handler;
+    user_tasks[2].task_handler = task2_handler;
+    user_tasks[3].task_handler = task3_handler;
+    user_tasks[4].task_handler = task4_handler;
 
     for (int i = 0; i< MAX_TASKS; i++)
     {
-        pPSP = (uint32_t*)psp_of_tasks[i];
+        pPSP = (uint32_t*)user_tasks[i].psp_value;
         pPSP--;
         *pPSP = DUMMY_XPSR; //0x0010000
         pPSP--; //PC
-        *pPSP = task_handlers[i];
+        *pPSP = (uint32_t)(user_tasks[i].task_handler);
         pPSP--; //LR
         *pPSP = 0xFFFFFFFD;
         for (int j = 0; j < 13; j++)
@@ -252,7 +283,7 @@ void init_task_stack(void)
             *pPSP = 0x00000000;
         }
 
-        psp_of_tasks[i] = (uint32_t)pPSP;
+        user_tasks[i].psp_value = (uint32_t)pPSP;
     }
 }
 
@@ -266,7 +297,7 @@ void enable_processor_faults(void)
 
 uint32_t get_psp_value(void)
 {
-    return psp_of_tasks[current_task];
+    return (user_tasks[current_task].psp_value);
 }
 
 __attribute__((naked)) void switch_sp_to_psp(void)
@@ -328,9 +359,16 @@ __attribute__((naked)) void SysTick_Handler(void)
 /******************************************************************************/
 
 /* USER CODE BEGIN 1 */
+
+void task_delay(uint32_t tick_count)
+{
+    user_tasks[current_task].block_count = g_tick_count + tick_count;
+    user_tasks[current_task].current_state = TASK_BLOCKED_STATE;
+}
+
 void save_psp_value (uint32_t current_psp_value)
 {
-    psp_of_tasks[current_task] = current_psp_value;
+    user_tasks[current_task].psp_value = current_psp_value;
 }
 
 void update_next_task(void)

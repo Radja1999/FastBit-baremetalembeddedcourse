@@ -47,7 +47,9 @@ extern "C" {
 /* Exported macro ------------------------------------------------------------*/
 /* USER CODE BEGIN EM */
 /* Some stack memory calculation */
-#define MAX_TASKS           4U
+#define TASK_RUNNING_STATE 0x00
+#define TASK_BLOCKED_STATE 0xFF
+#define MAX_TASKS           5U
 #define SIZE_TASK_STACK     1024U
 #define SIZE_SCHED_STACK    1024U
 
@@ -59,7 +61,8 @@ extern "C" {
 #define T2_STACK_START      ( (SRAM_END) - (1 * SIZE_TASK_STACK) )
 #define T3_STACK_START      ( (SRAM_END) - (2 * SIZE_TASK_STACK) )
 #define T4_STACK_START      ( (SRAM_END) - (3 * SIZE_TASK_STACK) )
-#define SCHED_STACK_START   ( (SRAM_END) - (4 * SIZE_TASK_STACK) )
+#define IDLE_STACK_START    ( (SRAM_END) - (4 * SIZE_TASK_STACK) )
+#define SCHED_STACK_START   ( (SRAM_END) - (5 * SIZE_TASK_STACK) )
 
 #define TICK_HZ             1000U
 
