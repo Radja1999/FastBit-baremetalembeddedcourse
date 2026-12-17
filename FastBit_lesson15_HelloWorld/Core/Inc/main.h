@@ -47,7 +47,7 @@ extern "C" {
 /* Exported macro ------------------------------------------------------------*/
 /* USER CODE BEGIN EM */
 /* Some stack memory calculation */
-#define TASK_RUNNING_STATE 0x00
+#define TASK_READY_STATE 0x00
 #define TASK_BLOCKED_STATE 0xFF
 #define MAX_TASKS           5U
 #define SIZE_TASK_STACK     1024U
@@ -70,6 +70,9 @@ extern "C" {
 #define SYSTICK_TIM_CLK     HSI_CLOCK
 
 #define DUMMY_XPSR          (1UL << 24U) /* set T-bit (24) */
+
+#define INTERRUPT_DISABLE() do{__asm volatile("MOV R0,#01"); asm volatile("MSR PRIMASK,R0");} while(0)
+#define INTERRUPT_ENABLE() do{__asm volatile("MOV R0,#00"); asm volatile("MSR PRIMASK,R0");} while(0)
 /* USER CODE END EM */
 
 /* Exported functions prototypes ---------------------------------------------*/

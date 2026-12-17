@@ -11,8 +11,12 @@
 ../Core/Src/main.c:290:6:enable_processor_faults	1
 ../Core/Src/main.c:298:10:get_psp_value	1
 ../Core/Src/main.c:303:29:switch_sp_to_psp	1
-../Core/Src/main.c:318:29:SysTick_Handler	1
-../Core/Src/main.c:363:6:task_delay	1
-../Core/Src/main.c:369:6:save_psp_value	1
-../Core/Src/main.c:374:6:update_next_task	1
-../Core/Src/main.c:386:6:Error_Handler	1
+../Core/Src/main.c:319:29:PendSV_Handler	1
+../Core/Src/main.c:348:6:update_global_tick_count	1
+../Core/Src/main.c:353:6:unblock_task	4
+../Core/Src/main.c:367:6:SysTick_Handler	1
+../Core/Src/main.c:393:6:schedule	1
+../Core/Src/main.c:399:6:task_delay	2
+../Core/Src/main.c:415:6:save_psp_value	1
+../Core/Src/main.c:420:6:update_next_task	5
+../Core/Src/main.c:447:6:Error_Handler	1
